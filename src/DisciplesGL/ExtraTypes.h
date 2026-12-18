@@ -272,6 +272,7 @@ enum BindAction
 	BindQuickLoad,
 	BindBattleClose,
 	BindBattleLoad,
+	BindCastSpell,
 	BindCount
 };
 
@@ -281,6 +282,7 @@ enum BindScope
 	ScopeBattle,
 	ScopePopup,
 	ScopeScreen,
+	ScopeSpellCast,
 	ScopeAny
 };
 
@@ -344,6 +346,7 @@ struct ConfigItems {
 	UINT msgMenu;
 	RendererType renderer;
 	BOOL hd;
+	BOOL hiResText;
 	BOOL bpp32Hooked;
 	BOOL resHooked;
 	BOOL alwaysActive;
@@ -505,6 +508,9 @@ struct ConfigItems {
 		BOOL strategic;
 		BOOL buildStruct;
 		BOOL offer;
+		BOOL spellCast;
+		BOOL textEntry;
+		BOOL cancelPanel;
 	} screen;
 
 	struct {

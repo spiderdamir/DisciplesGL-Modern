@@ -128,7 +128,8 @@ const BindInfo bindsList[] = {
 	"OtherParty", VK_TAB, FALSE, 0, ScopeBattle, 0, 0,
 	"QuickLoad", 'L', TRUE, VK_F9, ScopeMap, 0, VK_F9,
 	"BattleClose", VK_ESCAPE, FALSE, 0, ScopeBattle, 0, VK_SPACE,
-	"BattleLoad", 'L', TRUE, VK_F10, ScopeMap, 0, VK_F10
+	"BattleLoad", 'L', TRUE, VK_F10, ScopeMap, 0, VK_F10,
+	"CastSpell", VK_RETURN, FALSE, 0, ScopeSpellCast, 0, 0
 };
 
 const KeyName keyNames[] = {
@@ -348,6 +349,7 @@ namespace Config
 
 			{
 				config.hd = TRUE;
+				config.hiResText = TRUE;
 				config.image.aspect = TRUE;
 				config.image.vSync = FALSE;
 
@@ -419,6 +421,7 @@ namespace Config
 					ptr = Add(ptr, "SceneSort", *(INT*)&config.scene.sort.real, "Sort scenarios (0 - by title 'default'; 1 - by file name; 2 - by map size 'ascending'; 3 - by map size 'descending')");
 					ptr = Add(ptr, "Renderer", *(INT*)&config.renderer, "Image renderer (0 - auto 'default'; 1 - opengl 1.1; 2 - opengl 2.0; 3 - opengl 3.0; 4 - windows gdi)");
 					ptr = Add(ptr, "HD", config.hd, "Enables HD options, like 32 bpp rendering and different resolutions support (0 - no; 1 - yes 'default')");
+					ptr = Add(ptr, "HiResText", config.hiResText, "Draws game text with the high resolution fonts, needs HD (0 - no; 1 - yes 'default')");
 
 					if (config.type.sacred)
 					{
@@ -575,6 +578,7 @@ namespace Config
 					config.renderer = RendererAuto;
 
 				config.hd = (BOOL)Config::Get(CONFIG_WRAPPER, "HD", TRUE);
+				config.hiResText = (BOOL)Config::Get(CONFIG_WRAPPER, "HiResText", TRUE);
 				config.maximizedWindow = (BOOL)Config::Get(CONFIG_WRAPPER, "MaximizedWindow", FALSE);
 				config.skipTransitions.enabled = (BOOL)Config::Get(CONFIG_WRAPPER, "SkipTransitions", FALSE);
 				config.fasterEndTurn.enabled = (BOOL)Config::Get(CONFIG_WRAPPER, "FasterEndTurn", FALSE);
@@ -1050,6 +1054,9 @@ namespace Config
 
 	INT FindBind(UINT uMsg, WPARAM wParam)
 	{
+		if (config.screen.textEntry)
+			return -1;
+
 		wParam = GetMessageKey(uMsg, wParam);
 		if (!wParam || (uMsg != WM_CHAR && IsTwinChord(wParam)))
 			return -1;
@@ -1071,7 +1078,7 @@ namespace Config
 		if (action == BindBuildStructure && config.screen.buildStruct)
 			return VK_RETURN;
 
-		if (action == BindClosePopup && config.screen.offer && config.screen.popup && config.binds[action] != VK_RETURN)
+		if (action == BindClosePopup && (config.screen.offer && config.screen.popup && config.binds[action] != VK_RETURN || config.screen.map && config.screen.cancelPanel))
 			return VK_ESCAPE;
 
 		return config.screen.full && bindsList[action].fullNative ? bindsList[action].fullNative : bindsList[action].native;
@@ -1084,11 +1091,13 @@ namespace Config
 		case ScopeAny:
 			return TRUE;
 		case ScopePopup:
-			return config.screen.popup || config.screen.menu || config.screen.full && bindsList[action].fullNative;
+			return config.screen.popup || config.screen.menu || config.screen.full && bindsList[action].fullNative || config.screen.map && config.screen.cancelPanel;
 		case ScopeBattle:
 			return config.battle.active;
 		case ScopeScreen:
-			return config.screen.full;
+			return config.screen.full && !config.screen.spellCast;
+		case ScopeSpellCast:
+			return config.screen.spellCast;
 		default:
 			return config.screen.map;
 		}
@@ -1096,11 +1105,11 @@ namespace Config
 
 	BOOL IsBindBlocked(UINT uMsg, WPARAM wParam)
 	{
-		if (!config.screen.map || !config.binds[BindClosePopup])
+		if (config.screen.textEntry || !config.screen.map || !config.binds[BindClosePopup])
 			return FALSE;
 
 		wParam = GetMessageKey(uMsg, wParam);
-		return wParam == config.binds[BindClosePopup] && wParam != bindsList[BindClosePopup].native;
+		return wParam == config.binds[BindClosePopup] && wParam != GetBindNative(BindClosePopup);
 	}
 
 	BOOL IsBindHeld(BindAction action)
